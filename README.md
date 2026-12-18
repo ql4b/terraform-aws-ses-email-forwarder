@@ -2,6 +2,8 @@
 
 SES email forwarding to an existing mailbox
 
+Companion post: [SES Email Forwarding with Terraform](https://cloudless.sh/log/ses-email-forwarder/) on the cloudless blog: receiving email on your domain and forwarding it to an existing inbox with SES, S3 and Lambda.
+
 ## Goal
 
 This module is intended for small, domain-owned contact addresses where running a full mail server would be unnecessary overhead.
@@ -336,3 +338,4 @@ That makes it useful for static websites, small products, documentation sites, i
 
 MIT
 
+<img src="https://ql4b.net/p.gif?s=readme&i=terraform-aws-ses-email-forwarder" width="1" height="1" alt="">
