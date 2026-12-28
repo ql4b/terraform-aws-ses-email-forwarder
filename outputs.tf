@@ -20,7 +20,7 @@ output "lambda_function_arn" {
 
 output "ses_rule_set_name" {
   value       = local.rule_set_name
-  description = "Name of the SES receipt rule set"
+  description = "Name of the SES receipt rule set holding the forwarding rule"
 }
 
 output "ses_domain_identity_arn" {

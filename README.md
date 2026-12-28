@@ -1,6 +1,6 @@
 # terraform-aws-ses-email-forwarder
 
-SES email forwarding to an existing mailbox
+SES email forwarding to an existing mailbox.
 
 ## Goal
 
@@ -100,6 +100,25 @@ This creates resources named with the prefix `cloudless-email`:
 - `cloudless-email-inbox` (S3 bucket)
 - `cloudless-email-forwarder` (Lambda function)
 - `cloudless-email-forwarder` (SES receipt rule set)
+
+## Active rule set
+
+SES allows one active receipt rule set per account and region. Activating a rule set deactivates the current one, and its rules stop processing mail.
+
+By default this module creates its rule set but does **not** activate it (`activate_rule_set = false`). Choose one of:
+
+- **No active rule set in the region yet:** set `activate_rule_set = true`.
+- **An active rule set already exists:** set `create_rule_set = false` and `rule_set_name` to that rule set. The module adds its forwarding rule to it and leaves activation alone.
+
+```hcl
+module "email" {
+  # ...
+  create_rule_set = false
+  rule_set_name   = "existing-active-rule-set"
+}
+```
+
+Note: if you previously relied on the module activating its rule set, set `activate_rule_set = true` when upgrading. Otherwise Terraform will plan to destroy the activation, which deactivates the rule set.
 
 ## Existing SES identity
 
@@ -214,12 +233,14 @@ module "email" {
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_activate_rule_set"></a> [activate\_rule\_set](#input\_activate\_rule\_set) | Whether to make the rule set the active one. SES allows one active rule set per account and region; activating deactivates the current one and stops its rules. Leave false if an active rule set already exists | `bool` | `false` | no |
 | <a name="input_additional_tag_map"></a> [additional\_tag\_map](#input\_additional\_tag\_map) | Additional key-value pairs to add to each map in `tags_as_list_of_maps`. Not added to `tags` or `id`.<br/>This is for some rare cases where resources want additional configuration of tags<br/>and therefore take a list of maps with tag key, value, and additional configuration. | `map(string)` | `{}` | no |
 | <a name="input_attributes"></a> [attributes](#input\_attributes) | ID element. Additional attributes (e.g. `workers` or `cluster`) to add to `id`,<br/>in the order they appear in the list. New attributes are appended to the<br/>end of the list. The elements of the list are joined by the `delimiter`<br/>and treated as a single ID element. | `list(string)` | `[]` | no |
 | <a name="input_bucket_name"></a> [bucket\_name](#input\_bucket\_name) | Optional custom S3 bucket name for raw messages | `string` | `null` | no |
 | <a name="input_context"></a> [context](#input\_context) | Single object for setting entire context at once.<br/>See description of individual variables for details.<br/>Leave string and numeric variables as `null` to use default value.<br/>Individual variable settings (non-null) override settings in context object,<br/>except for attributes, tags, and additional\_tag\_map, which are merged. | `any` | <pre>{<br/>  "additional_tag_map": {},<br/>  "attributes": [],<br/>  "delimiter": null,<br/>  "descriptor_formats": {},<br/>  "enabled": true,<br/>  "environment": null,<br/>  "id_length_limit": null,<br/>  "label_key_case": null,<br/>  "label_order": [],<br/>  "label_value_case": null,<br/>  "labels_as_tags": [<br/>    "unset"<br/>  ],<br/>  "name": null,<br/>  "namespace": null,<br/>  "regex_replace_chars": null,<br/>  "stage": null,<br/>  "tags": {},<br/>  "tenant": null<br/>}</pre> | no |
 | <a name="input_create_identity"></a> [create\_identity](#input\_create\_identity) | Whether to create the SES domain identity and DKIM records | `bool` | `true` | no |
 | <a name="input_create_mx_record"></a> [create\_mx\_record](#input\_create\_mx\_record) | Whether to create the Route53 MX record for SES inbound receiving | `bool` | `true` | no |
+| <a name="input_create_rule_set"></a> [create\_rule\_set](#input\_create\_rule\_set) | Whether to create the SES receipt rule set. Set to false to add the forwarding rule to an existing rule set named by rule\_set\_name | `bool` | `true` | no |
 | <a name="input_delimiter"></a> [delimiter](#input\_delimiter) | Delimiter to be used between ID elements.<br/>Defaults to `-` (hyphen). Set to `""` to use no delimiter at all. | `string` | `null` | no |
 | <a name="input_descriptor_formats"></a> [descriptor\_formats](#input\_descriptor\_formats) | Describe additional descriptors to be output in the `descriptors` output map.<br/>Map of maps. Keys are names of descriptors. Values are maps of the form<br/>`{<br/>   format = string<br/>   labels = list(string)<br/>}`<br/>(Type is `any` so the map values can later be enhanced to provide additional options.)<br/>`format` is a Terraform format string to be passed to the `format()` function.<br/>`labels` is a list of labels, in order, to pass to `format()` function.<br/>Label values will be normalized before being passed to `format()` so they will be<br/>identical to how they appear in `id`.<br/>Default is `{}` (`descriptors` output will be empty). | `any` | `{}` | no |
 | <a name="input_domain_name"></a> [domain\_name](#input\_domain\_name) | Domain used for inbound email receiving | `string` | n/a | yes |
@@ -237,7 +258,7 @@ module "email" {
 | <a name="input_recipients"></a> [recipients](#input\_recipients) | Email addresses handled by the SES receipt rule | `list(string)` | n/a | yes |
 | <a name="input_regex_replace_chars"></a> [regex\_replace\_chars](#input\_regex\_replace\_chars) | Terraform regular expression (regex) string.<br/>Characters matching the regex will be removed from the ID elements.<br/>If not set, `"/[^a-zA-Z0-9-]/"` is used to remove all characters other than hyphens, letters and digits. | `string` | `null` | no |
 | <a name="input_route53_zone_id"></a> [route53\_zone\_id](#input\_route53\_zone\_id) | Route53 hosted zone ID used to create DNS records | `string` | `null` | no |
-| <a name="input_rule_set_name"></a> [rule\_set\_name](#input\_rule\_set\_name) | Optional SES receipt rule set name. If null, one is created | `string` | `null` | no |
+| <a name="input_rule_set_name"></a> [rule\_set\_name](#input\_rule\_set\_name) | SES receipt rule set name. If null, a name is derived from the module id. Required when create\_rule\_set is false | `string` | `null` | no |
 | <a name="input_stage"></a> [stage](#input\_stage) | ID element. Usually used to indicate role, e.g. 'prod', 'staging', 'source', 'build', 'test', 'deploy', 'release' | `string` | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Additional tags (e.g. `{'BusinessUnit': 'XYZ'}`).<br/>Neither the tag keys nor the tag values will be modified by this module. | `map(string)` | `{}` | no |
 | <a name="input_tenant"></a> [tenant](#input\_tenant) | ID element \_(Rarely used, not included by default)\_. A customer identifier, indicating who this instance of a resource is for | `string` | `null` | no |
@@ -251,7 +272,7 @@ module "email" {
 | <a name="output_lambda_function_arn"></a> [lambda\_function\_arn](#output\_lambda\_function\_arn) | ARN of the Lambda forwarder function |
 | <a name="output_lambda_function_name"></a> [lambda\_function\_name](#output\_lambda\_function\_name) | Name of the Lambda forwarder function |
 | <a name="output_ses_domain_identity_arn"></a> [ses\_domain\_identity\_arn](#output\_ses\_domain\_identity\_arn) | ARN of the SES domain identity, when created by this module |
-| <a name="output_ses_rule_set_name"></a> [ses\_rule\_set\_name](#output\_ses\_rule\_set\_name) | Name of the SES receipt rule set |
+| <a name="output_ses_rule_set_name"></a> [ses\_rule\_set\_name](#output\_ses\_rule\_set\_name) | Name of the SES receipt rule set holding the forwarding rule |
 <!-- END_TF_DOCS -->
 
 ## Deployment
