@@ -2,8 +2,8 @@ branches:
   - main
   - "+([0-9])?(.{+([0-9]),x}).x"   # maintenance branches: 1.x, 2.x, etc.
 
-# The shared pipeline commits nothing to the branch: no @semantic-release/git
-# or @semantic-release/changelog. Release notes live in GitHub Releases.
+# The shared pipeline commits nothing to the branch, so no plugin that writes
+# files back is configured. Release notes live in GitHub Releases.
 plugins:
   - - "@semantic-release/commit-analyzer"
     - preset: conventionalcommits
