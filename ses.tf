@@ -30,18 +30,28 @@ resource "aws_route53_record" "ses_dkim" {
 
 
 # Receipt Rule Set
+#
+# SES allows only ONE active receipt rule set per account and region.
+# Activating a rule set silently deactivates the current one, which stops
+# its rules from processing mail. Activation is therefore opt-in
+# (var.activate_rule_set), and the module can add its rule to an existing
+# rule set instead of creating a new one (var.existing_rule_set_name).
 resource "aws_ses_receipt_rule_set" "this" {
+  count         = local.create_rule_set ? 1 : 0
   rule_set_name = local.rule_set_name
 }
 
 resource "aws_ses_active_receipt_rule_set" "this" {
-  rule_set_name = aws_ses_receipt_rule_set.this.rule_set_name
+  count         = local.create_rule_set && var.activate_rule_set ? 1 : 0
+  rule_set_name = local.rule_set_name
+
+  depends_on = [aws_ses_receipt_rule_set.this]
 }
 
 # Receipt Rule: store in S3 then invoke Lambda forwarder
 resource "aws_ses_receipt_rule" "forward" {
   name          = "${module.this.id}-forward"
-  rule_set_name = aws_ses_receipt_rule_set.this.rule_set_name
+  rule_set_name = local.rule_set_name
   recipients    = var.recipients
   enabled       = true
   scan_enabled  = true
@@ -58,7 +68,15 @@ resource "aws_ses_receipt_rule" "forward" {
   }
 
   depends_on = [
+    aws_ses_receipt_rule_set.this,
     aws_s3_bucket_policy.inbox,
     aws_lambda_permission.ses
   ]
+
+  lifecycle {
+    precondition {
+      condition     = var.existing_rule_set_name == null || !var.activate_rule_set
+      error_message = "activate_rule_set only applies to a rule set created by this module; it cannot be combined with existing_rule_set_name."
+    }
+  }
 }

@@ -46,7 +46,19 @@ variable "bucket_name" {
 variable "rule_set_name" {
   type        = string
   default     = null
-  description = "Optional SES receipt rule set name. If null, one is created"
+  description = "Name for the SES receipt rule set created by this module. If null, derived from the module id. Ignored when existing_rule_set_name is set"
+}
+
+variable "existing_rule_set_name" {
+  type        = string
+  default     = null
+  description = "Name of an existing SES receipt rule set (for example the currently active one) to add the forwarding rule to. When set, no rule set is created and none is activated"
+}
+
+variable "activate_rule_set" {
+  type        = bool
+  default     = false
+  description = "Whether to make the rule set created by this module the active one. SES allows one active rule set per account and region; activating deactivates the current one and stops its rules. Leave false if an active rule set already exists. Cannot be combined with existing_rule_set_name"
 }
 
 
