@@ -117,6 +117,14 @@ module "email" {
 }
 ```
 
+Examples for each scenario:
+
+| Scenario | Example |
+| -------- | ------- |
+| No active rule set in the region: create and activate one | [examples/new-active-rule-set](examples/new-active-rule-set) |
+| An active rule set already exists: add the rule to it | [examples/existing-active-rule-set](examples/existing-active-rule-set) |
+| Create a rule set but leave it inactive (default) | [examples/new-inactive-rule-set](examples/new-inactive-rule-set) |
+
 Note: if you previously relied on the module activating its rule set, set `activate_rule_set = true` when upgrading. Otherwise Terraform will plan to destroy the activation, which deactivates the rule set.
 
 ## Existing SES identity
