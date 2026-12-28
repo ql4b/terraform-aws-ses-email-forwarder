@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+      - "+([0-9])?(.{+([0-9]),x}).x"
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+# CI, docs, and release are delegated to the org-level reusable workflow so the
+# pipeline is maintained in one place (ql4b/.github). Module-specific overrides
+# go under `with:`.
+
+# Least privilege at the workflow level (OpenSSF Scorecard Token-Permissions).
+# The caller must grant the union the reusable workflow's jobs need, since
+# `secrets: inherit` forwards an elevated token.
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ql4b/.github/.github/workflows/terraform-module-ci.yml@4198101c411d167ea29e739fa47bc500b072d34b # main
+    permissions:
+      contents: write # docs job commits terraform-docs; release job tags
+      issues: write # semantic-release comments on resolved issues
+      pull-requests: write # semantic-release comments on released PRs
+    secrets: inherit

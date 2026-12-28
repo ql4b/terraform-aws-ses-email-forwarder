@@ -25,6 +25,8 @@ resource "aws_lambda_permission" "ses" {
 }
 
 resource "aws_iam_role_policy" "forwarder" {
+  #checkov:skip=CKV_AWS_290:ses:SendRawEmail is left on Resource * for now; scoping it to SES identity ARNs is a follow-up. s3:GetObject is already scoped to the inbox bucket
+  #checkov:skip=CKV_AWS_355:Same as CKV_AWS_290; the wildcard is limited to ses:SendRawEmail
   name = "ses-forwarder"
   role = module.forwarder.execution_role_name
 
