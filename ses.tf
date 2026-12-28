@@ -35,14 +35,14 @@ resource "aws_route53_record" "ses_dkim" {
 # Activating a rule set silently deactivates the current one, which stops
 # its rules from processing mail. Activation is therefore opt-in
 # (var.activate_rule_set), and the module can add its rule to an existing
-# rule set instead of creating a new one (var.create_rule_set = false).
+# rule set instead of creating a new one (var.existing_rule_set_name).
 resource "aws_ses_receipt_rule_set" "this" {
-  count         = var.create_rule_set ? 1 : 0
+  count         = local.create_rule_set ? 1 : 0
   rule_set_name = local.rule_set_name
 }
 
 resource "aws_ses_active_receipt_rule_set" "this" {
-  count         = var.activate_rule_set ? 1 : 0
+  count         = local.create_rule_set && var.activate_rule_set ? 1 : 0
   rule_set_name = local.rule_set_name
 
   depends_on = [aws_ses_receipt_rule_set.this]
@@ -75,8 +75,8 @@ resource "aws_ses_receipt_rule" "forward" {
 
   lifecycle {
     precondition {
-      condition     = var.create_rule_set || var.rule_set_name != null
-      error_message = "rule_set_name must be set when create_rule_set is false (name of the existing rule set to add the rule to)."
+      condition     = var.existing_rule_set_name == null || !var.activate_rule_set
+      error_message = "activate_rule_set only applies to a rule set created by this module; it cannot be combined with existing_rule_set_name."
     }
   }
 }
